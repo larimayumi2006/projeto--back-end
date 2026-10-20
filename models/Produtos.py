@@ -2,7 +2,7 @@ from models.conexaoBanco import conexaoBanco
 
 class Produtos:
 
-    def buscar_produtos(self, dados):
+    def buscar_produtos(self, dados , pagina=1, limite=8):
         conec = conexaoBanco()
 
         if conec is None:
@@ -12,8 +12,10 @@ class Produtos:
         try:
             cursor = conec.cursor()
 
-            comando = "SELECT * FROM produtos WHERE nome LIKE %s"
-            parametros = (f"%{dados}%",)
+            comando = """SELECT * FROM produtos 
+            WHERE nome LIKE %s 
+            LIMIT %s OFFSET %s""" # não traz todos os produtos de uma vez, mas sim um limite de produtos por página
+            parametros = (f"%{dados}%", limite, (pagina - 1) * limite) # Calcula o deslocamento com base na página e no limite
 
             cursor.execute(comando, parametros)
 
