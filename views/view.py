@@ -1,10 +1,11 @@
 from pathlib import Path # Mais facil de loc as pastas e arqvs'
 from flask import Blueprint , request, send_from_directory
-from controllers.busca import busca
+from models.Produtos import Produtos
 
 
 #serve para ligar as rotas no app.py (evitar referencia circular)
 bpView = Blueprint('bpView' , __name__)
+produtos_model = Produtos()
 
 #Caminho direto p pasta
 front_d = Path(__file__).resolve().parent.parent / "frontE"
@@ -33,7 +34,7 @@ def pesquisar():
     if not dados_input:
         return {"erro" : "Digite o nome de um produto"}, 400
         
-    resultado = busca(dados_input)
+    resultado = produtos_model.buscar_produtos(dados_input)
 
     if resultado is None:
         return {"erro": "Não foi possivel consultar os produtos"}, 500
@@ -43,7 +44,7 @@ def pesquisar():
 
 @bpView.route('/produtos', methods=['GET'])
 def listar_produtos():
-    resultado = busca("")
+    resultado = produtos_model.buscar_produtos("")
 
     if resultado is None:
         return {"erro": "Não foi possível consultar os produtos"}, 500

@@ -1,14 +1,14 @@
 import mysql.connector
 from mysql.connector import Error
 
-def conexaoBanco(host , database, user, password):
+def conexaoBanco():
     try:
         #tenta conectar o BD MSQL
         conexao = mysql.connector.connect(
-            host= host,
-            user= user,
-            password= password,
-            database=database
+            host= "127.0.0.1",
+            user= "Larissa",
+            password= "Larissa.2006",
+            database="lojinha"              
         )
          # Retorna a conexão quando ela estiver ativa.
         if conexao.is_connected():
