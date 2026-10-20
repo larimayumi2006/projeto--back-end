@@ -1,5 +1,4 @@
-from pathlib import Path # Mais facil de loc as pastas e arqvs'
-from flask import Blueprint, render_template , request, send_from_directory
+from flask import Blueprint, render_template , request
 from models.Produtos import Produtos
 
 
@@ -14,18 +13,11 @@ produtos_model = Produtos()
 @bpView.route('/')
 def home():
     return render_template('index.html')
-    
-"""
-#permite o navegador acessar o que esta dentro da pasta do FE
-@bpView.route("/static/<path:filename>")
-def arquivos_fronte(filename):
-    return send_from_directory('static', filename)"""
-
-    
+   
 #rota pesquisa
-@bpView.route('/pesquisar', methods=['POST'])
+@bpView.route('/pesquisar', methods=['GET'])
 def pesquisar():
-    dados_input = request.form.get('nome_Produto', '').strip() #remove espaços extras no inicio e fim
+    dados_input = request.args.get('nome_Produto', '').strip() #remove espaços extras no inicio e fim
 
     if not dados_input:
         return {"erro" : "Digite o nome de um produto"}, 400
@@ -34,7 +26,7 @@ def pesquisar():
 
     if resultado is None:
         return {"erro": "Não foi possivel consultar os produtos"}, 500
-#produtos encontardos
+    #produtos encontardos
     return{"resultado": resultado}
 
 
