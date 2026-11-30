@@ -1,38 +1,8 @@
-const API_URL = ''; //Deixar a URL vazia faz o JavaScript usar o mesmo endereço da página
+const API_URL = ''; // Deixar a URL vazia faz o JavaScript usar o mesmo endereço da página
 let carrinho = [];
+let tdsprod = [];
 
-let tdsprod = []
-
-document.addEventListener('DOMContentLoaded', () => {
-    carregarProdutos();
-//Loc Fomulario e campo de pesquisa
-    const searchForm = document.getElementById('searchForm')
-    const searchInput = document.getElementById('searchInput')
-    
-    if (searchForm && searchInput) {
-        searchForm.addEventListener('submit',(evento) => {
-            evento.preventDefault();//ass o form n recarrega a pagina
-            //filtro por nome
-            const termo = searchInput.value.trim().toLocaleLowerCase('pt-BR')
-            const prodFil = tdsprod.filter(prod => String(prod.nome || '')
-                .toLocaleLowerCase('pt-BR').includes(termo));
-            renderizarProdutos(prodFil);
-        });
-    }
-    
-});
-
-// busca os produtos na API
-async function carregarProdutos() {
-    try {
-        const response = await fetch('/produtos');
-
-        if (!response.ok) {
-            throw new Error('Erro ao buscar produtos');
-        }
-
-        tdsprod = await response.json();
-        const imagens = {
+const IMAGENS_PRODUTOS = {
     1: 'https://www.gulfdeals.com/cdn/shop/files/Untitled_design_6_9987fbbd-94e3-4bcf-92a0-4b7de067cc66_1024x.png?v=1730895436',
     2: 'https://www.oficinadanet.com.br/imagens/obj_item/1909/dell-i3520wadl1010bts.jpg',
     3: 'https://gbarbosa.vtexassets.com/arquivos/ids/234920/655cac5f3ccb107f03c54b3c.jpg?v=638361690589730000',
@@ -46,76 +16,164 @@ async function carregarProdutos() {
     11: 'https://img.ep-cdn.com/i/500/500/xw/xwrjgqmetzubodcfphik/kingston-1tb-m-2-nvme-snv2s-1000g-ssd-nv2-series-ssd-hard-disk-cene.jpg'
 };
 
-// Adiciona a URL da foto a cada produto
-tdsprod.forEach(produto => {
-    produto.imagem = imagens[produto.id];
+document.addEventListener('DOMContentLoaded', () => {
+    carregarProdutos();
+
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+
+    if (searchForm && searchInput) {
+        searchForm.addEventListener('submit', async (evento) => {
+            evento.preventDefault(); // assim o form não recarrega a página
+
+            const termoBruto = searchInput.value.trim();
+
+            // Se começar com '@', busca usuários na rota /users
+            if (termoBruto.startsWith('@')) {
+                const usernameBusca = termoBruto.slice(1).trim().toLocaleLowerCase('pt-BR');
+                await buscarERenderizarUsuarios(usernameBusca);
+                return;
+            }
+
+            // Pesquisa/filtro de produtos (mantido como estava)
+            const termo = termoBruto.toLocaleLowerCase('pt-BR');
+            const prodFil = tdsprod.filter(prod =>
+                String(prod.nome || '').toLocaleLowerCase('pt-BR').includes(termo)
+            );
+            renderizarProdutos(prodFil);
+        });
+    }
 });
 
-// Exibe os produtos com suas fotos
-renderizarProdutos(tdsprod);
-        
+// Busca os produtos na API
+async function carregarProdutos() {
+    try {
+        const response = await fetch('/produtos');
 
+        if (!response.ok) {
+            throw new Error('Erro ao buscar produtos');
+        }
+
+        const dados = await response.json();
+        tdsprod = Array.isArray(dados) ? dados : [];
+
+        // Adiciona a URL da foto a cada produto
+        tdsprod.forEach(produto => {
+            produto.imagem = IMAGENS_PRODUTOS[produto.id];
+        });
+
+        // Exibe os produtos com suas fotos
+        renderizarProdutos(tdsprod);
     } catch (erro) {
         console.error('Erro ao carregar produtos:', erro);
     }
 }
 
- // cards dos produtos na página
+function montarHtmlCardProduto(templateHTML, produto) {
+    const imagemComFoto = produto.imagem || IMAGENS_PRODUTOS[produto.id];
+    const precoFormatado = Number(produto.preco).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    });
+
+    return templateHTML
+        .replaceAll(
+            '{{IMAGEM}}',
+            imagemComFoto || (
+                'https://placehold.co/300x200/ffb6d9/ffffff?text=' +
+                encodeURIComponent(produto.nome)
+            )
+        )
+        .replaceAll('{{NOME}}', produto.nome)
+        .replaceAll('{{PRECO}}', precoFormatado);
+}
+
+// Cards dos produtos na página
 async function renderizarProdutos(listaProdutos) {
-
-    // espaço de exibição
     const grid = document.getElementById('productGrid');
-
     if (!grid) return;
 
-    // limpeza
     grid.innerHTML = '';
 
     try {
-        // busca o arquivo modelo
         const responseTemplate = await fetch('/static/cards.html');
 
         if (!responseTemplate.ok) {
             throw new Error('Não foi possível carregar os cards');
         }
 
-        // lê o conteúdo do arq HTML como text
         const templateHTML = await responseTemplate.text();
 
-        // percorre a lista para criar um card para cada produto
         listaProdutos.forEach(produto => {
-
-            // conversão valor
-            const precoFormatado = Number(produto.preco)
-                .toLocaleString('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL'
-                });
-
-            
-            const cardHTML = templateHTML
-               .replaceAll(
-                    '{{IMAGEM}}',
-                    produto.imagem || (
-                        'https://placehold.co/300x200/ffb6d9/ffffff?text=' +
-                         encodeURIComponent(produto.nome)
-    )
-)
-                .replaceAll('{{NOME}}', produto.nome) 
-                .replaceAll('{{PRECO}}', precoFormatado); 
-
-            // add o card na area de prodoptos da pagina
+            const cardHTML = montarHtmlCardProduto(templateHTML, produto);
             grid.insertAdjacentHTML('beforeend', cardHTML);
         });
 
         if (listaProdutos.length === 0) {
             grid.textContent = 'Nenhum produto encontrado.';
         }
-
     } catch (erro) {
         console.error('Erro ao carregar os cards:', erro);
-
         grid.textContent = 'Não foi possível exibir os produtos.';
+    }
+}
+
+// Busca usuários na API e renderiza card_user seguido pelos cards dos produtos do usuário
+async function buscarERenderizarUsuarios(usernameBusca) {
+    const grid = document.getElementById('productGrid');
+    if (!grid) return;
+
+    grid.innerHTML = '';
+
+    try {
+        const [responseUsers, responseUserCard, responseProdCard] = await Promise.all([
+            fetch('/users'),
+            fetch('/static/card_user.html'),
+            fetch('/static/cards.html')
+        ]);
+
+        if (!responseUsers.ok) {
+            throw new Error('Erro ao buscar usuários');
+        }
+        if (!responseUserCard.ok || !responseProdCard.ok) {
+            throw new Error('Não foi possível carregar os templates');
+        }
+
+        const listaUsers = await responseUsers.json();
+        const userTemplateHTML = await responseUserCard.text();
+        const prodTemplateHTML = await responseProdCard.text();
+
+        // Filtra pelo nome do usuário caso o usuário tenha digitado algo após o '@'
+        const usuariosFiltrados = Array.isArray(listaUsers)
+            ? listaUsers.filter(user => {
+                if (!usernameBusca) return true;
+                const nomeLimpo = String(user.nome || '').replace(/^@+/, '').toLocaleLowerCase('pt-BR');
+                return nomeLimpo.includes(usernameBusca);
+            })
+            : [];
+
+        if (usuariosFiltrados.length === 0) {
+            grid.textContent = 'Nenhum usuário encontrado.';
+            return;
+        }
+
+        usuariosFiltrados.forEach(user => {
+            const nomeFormatado = String(user.nome || '').startsWith('@')
+                ? user.nome
+                : `@${user.nome || ''}`;
+
+            const userCardHTML = userTemplateHTML.replaceAll('{{NOME}}', nomeFormatado);
+            grid.insertAdjacentHTML('beforeend', userCardHTML);
+
+            const produtosDoUsuario = Array.isArray(user.produtos) ? user.produtos : [];
+            produtosDoUsuario.forEach(produto => {
+                const prodCardHTML = montarHtmlCardProduto(prodTemplateHTML, produto);
+                grid.insertAdjacentHTML('beforeend', prodCardHTML);
+            });
+        });
+    } catch (erro) {
+        console.error('Erro ao buscar/exibir usuários:', erro);
+        grid.textContent = 'Não foi possível exibir os usuários.';
     }
 }
 
