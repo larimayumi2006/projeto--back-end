@@ -62,3 +62,4 @@ class Users:
                 cursor.close()
             if conec is not None and conec.is_connected():
                 conec.close()
+    
