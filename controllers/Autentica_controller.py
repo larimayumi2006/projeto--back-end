@@ -9,33 +9,37 @@ autenticacao = Autentica()
 
 
 @bpAutenticacao.route("/register", methods=["POST"])
-def registrar():
+def logon():
     dados = request.get_json(silent=True) or {}
     username = (dados.get("username") or "").strip()
-    password = dados.get("password") or ""
+    senha = dados.get("password") or ""
+    email = (dados.get("email") or "").strip().lower()
 
-    if not username or not password:
-        return {"msg": "Informe username e password"}, 400
+    if not username or not senha or not email:
+        return {"msg": "Informe username, email e password"}, 400
 
-    if not autenticacao.criar_usuario(username, password):
+    if not autenticacao.criar_usuario(username, senha, email):
         return {"msg": "Não foi possível cadastrar"}, 400
 
-    return {"msg": "Usuário criado"}, 201
+    return {"msg": "Usuário criado"}, 201 # 201 fala que o recurso foi criado com sucesso
 
 
 @bpAutenticacao.route("/login", methods=["POST"])
 def login():
     dados = request.get_json(silent=True) or {}
-    username = (dados.get("username") or "").strip()
-    password = dados.get("password") or ""
+    senha = dados.get("password") or ""
+    email = (dados.get("email") or "").strip().lower() #####
 
-    usuario = autenticacao.Autenticar_usuario(username)
-    if not usuario or not autenticacao.senha_valida(usuario["senha_hash"], password):
-        return {"msg": "Credenciais inválidas"}, 401
+    if not email or not senha:
+            return {"msg": "Informe email e password"}, 400
+    
+    usuario = autenticacao.Autenticar_usuario(email)
+    if not usuario or not autenticacao.senha_valida(usuario["senha_hash"], senha):
+        return {"msg": "Credenciais inválidas"}, 401 # 401 fala que o usuário não está autorizado a acessar o recurso
 
-    token = create_access_token(
+    token = create_access_token( #assina com a secret key e cria o token JWT (manda dps no header da requisição)
         identity=str(usuario["id"]),
-        additional_claims={"username": usuario["nome"]},
+        additional_claims={"email": usuario["email"], "username": usuario["nome"]}, #adiciona informações extras no token
     )
     return {"token": token}, 200
 
@@ -43,13 +47,14 @@ def login():
 @bpAutenticacao.route("/protected", methods=["GET"])
 @jwt_required()
 def protegido():
-    user_id = get_jwt_identity()
-    claims = get_jwt()
-    return {"msg": f"Bem-vindo, {claims.get('username')} (id {user_id})!"}, 200
+    user_id = get_jwt_identity() # obtém o ID do usuário autenticado
+    info_token_adicionais = get_jwt() # informações adicionadas em additional_claims
+    return {"msg": f"Usuário: {info_token_adicionais.get('username')}, email: {info_token_adicionais.get('email')}"}, 200
+
 
 
 @bpAutenticacao.route("/logout", methods=["POST"])
 @jwt_required()
 def logout():
-    # remover o token 
+    # LEMBRAR de remover o token 
     return {"msg": "Logout realizado"}, 200

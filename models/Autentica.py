@@ -4,7 +4,7 @@ from models.conexaoBanco import conexaoBanco
 
 class Autentica:
 
-    def Autenticar_usuario(self, nome):
+    def Autenticar_usuario(self, email):
         conexao = conexaoBanco()
         if conexao is None:
             return None
@@ -13,8 +13,8 @@ class Autentica:
         try:
             cursor = conexao.cursor(dictionary=True)
             cursor.execute(
-                "SELECT id, nome, senha_hash FROM users WHERE nome = %s LIMIT 1",
-                (nome.strip(),),
+                "SELECT id, nome, email , senha_hash FROM users WHERE email = %s LIMIT 1",
+                (email.strip(),),
             )
             return cursor.fetchone()
         except Exception as erro:
@@ -53,5 +53,4 @@ class Autentica:
                 conexao.close()
 
     def senha_valida(self, senha_hash, senha_digitada):
-        pass 
-    #usar check_password_hash(senha_hash, senha_digitada) para validar a senha digitada com a senha armazenada no banco de dados
+        return check_password_hash(senha_hash, senha_digitada) #validar a senha digitada com a senha armazenada no banco de dados
