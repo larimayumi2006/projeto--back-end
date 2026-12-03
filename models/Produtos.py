@@ -32,3 +32,35 @@ class Produtos:
                 cursor.close()
             if conec is not None and conec.is_connected():
                 conec.close()
+
+    def inserir_produtos(self, nome, preco, avaliacao, categoria, id_user):
+        conec = conexaoBanco()
+
+        if conec is None:
+            return None
+
+        cursor = None
+        try:
+            cursor = conec.cursor()
+            
+            #%s: evitar SQL Injection
+            comando = """INSERT INTO produtos (nome, preco, avaliacao, categoria, ID_user)
+                         VALUES (%s, %s, %s, %s, %s)"""
+            parametros = (nome, preco, avaliacao, categoria, id_user)
+
+            cursor.execute(comando, parametros)
+            conec.commit() 
+
+            return cursor.lastrowid  
+
+        except Exception as erro:
+            conec.rollback()  
+            print(f"Erro ao executar INSERT: {erro}")
+            return None
+
+        finally:
+            if cursor is not None:
+                cursor.close()
+            if conec is not None and conec.is_connected():
+                conec.close()
+
