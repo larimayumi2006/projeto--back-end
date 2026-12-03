@@ -1,10 +1,28 @@
 from flask import Blueprint , request
 from models.Produtos import Produtos
-
+import bleach 
+from flask_jwt_extended import jwt_required, get_jwt_identity 
+from flask_pydantic import validate
+from pydantic import BaseModel, Field, field_validator
 
 #serve para ligar as rotas no app.py (evitar referencia circular)
 bpProduto = Blueprint('bpProduto' , __name__)
 produtos_model = Produtos()
+
+class ProdutoCreate(BaseModel):
+    nome: str = Field(min_length=1, max_length=100)
+    preco: float = Field(gt=0)
+    avaliacao: int = Field(ge=1, le=5)
+    categoria: str = Field(min_length=1, max_length=50)
+
+    @field_validator("nome", "categoria")
+    @classmethod
+    def sanitizar_texto(cls, valor):
+        # limpa tags HTML/JS (XSS)
+        texto_limpo = bleach.clean(valor, tags=[], strip=True).strip()
+        if not texto_limpo:
+            raise ValueError("Campo obrigatório")
+        return texto_limpo
 
 @bpProduto.route('/produtos', methods=['GET'])
 def listar_produtos():
@@ -17,19 +35,19 @@ def listar_produtos():
         return {"erro": "Não foi possível consultar os produtos"}, 500
 
     return extrair_produto(resultado)
-# Rota REST para cadastrar um novo produto (versão inicial sem validação/JWT)
-@bpProduto.route('/produtos', methods=['POST'])
-def cadastrar_produto():
-    # Lê o JSON enviado no corpo da requisição POST
-    dados = request.get_json() or {}
 
-    # Por enquanto usa um ID_user fixo (ex.: 1) só para testar o INSERT antes de ligar o JWT
+@bpProduto.route('/produtos', methods=['POST'])
+@jwt_required()  
+@validate()     
+def cadastrar_produto(body: ProdutoCreate):
+    id_user = int(get_jwt_identity())
+
     novo_id = produtos_model.inserir_produtos(
-        dados.get('nome'),
-        dados.get('preco'),
-        dados.get('avaliacao'),
-        dados.get('categoria'),
-        1
+        body.nome,
+        body.preco,
+        body.avaliacao,
+        body.categoria,
+        id_user
     )
 
     if novo_id is None:
@@ -39,6 +57,7 @@ def cadastrar_produto():
         "mensagem": "Produto cadastrado com sucesso",
         "id": novo_id
     }, 201
+    
 def extrair_produto(resultado):
     produtos = []
 
