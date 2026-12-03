@@ -17,7 +17,28 @@ def listar_produtos():
         return {"erro": "Não foi possível consultar os produtos"}, 500
 
     return extrair_produto(resultado)
+# Rota REST para cadastrar um novo produto (versão inicial sem validação/JWT)
+@bpProduto.route('/produtos', methods=['POST'])
+def cadastrar_produto():
+    # Lê o JSON enviado no corpo da requisição POST
+    dados = request.get_json() or {}
 
+    # Por enquanto usa um ID_user fixo (ex.: 1) só para testar o INSERT antes de ligar o JWT
+    novo_id = produtos_model.inserir_produtos(
+        dados.get('nome'),
+        dados.get('preco'),
+        dados.get('avaliacao'),
+        dados.get('categoria'),
+        1
+    )
+
+    if novo_id is None:
+        return {"erro": "Não foi possível cadastrar o produto"}, 500
+
+    return {
+        "mensagem": "Produto cadastrado com sucesso",
+        "id": novo_id
+    }, 201
 def extrair_produto(resultado):
     produtos = []
 
