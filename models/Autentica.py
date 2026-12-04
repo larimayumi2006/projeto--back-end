@@ -1,3 +1,5 @@
+from sqlite3 import IntegrityError
+
 from werkzeug.security import generate_password_hash, check_password_hash
 from models.conexaoBanco import conexaoBanco
 
@@ -13,7 +15,7 @@ class Autentica:
         try:
             cursor = conexao.cursor(dictionary=True)
             cursor.execute(
-                "SELECT id, nome, email , senha_hash FROM users WHERE email = %s LIMIT 1",
+                "SELECT ID_users, nome, email , senha_hash FROM users WHERE email = %s LIMIT 1",
                 (email.strip(),),
             )
             return cursor.fetchone()
@@ -41,6 +43,11 @@ class Autentica:
             )
             conexao.commit()
             return True
+        
+        except IntegrityError:
+            conexao.rollback()
+            print(f"Erro ao criar usuário: email duplicado")
+            return False
         
         except Exception as erro:
             conexao.rollback()
