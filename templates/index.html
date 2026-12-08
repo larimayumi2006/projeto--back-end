@@ -19,8 +19,15 @@
                 <button type="submit">🔍</button>
             </form>
 
-            <div class="cart-icon" id="cartButton">
-                🛒 <span id="cartCount">0</span>
+            <div class="header-actions">
+                <button type="button" class="btn-header" id="openAuthModalBtn">Entrar / Cadastrar</button>
+                <span class="user-badge hidden" id="userBadge"></span>
+                <button type="button" class="btn-header btn-novo-prod hidden" id="openProdutoModalBtn">+ Novo Produto</button>
+                <button type="button" class="btn-header btn-logout hidden" id="logoutBtn">Sair</button>
+
+                <div class="cart-icon" id="cartButton">
+                    🛒 <span id="cartCount">0</span>
+                </div>
             </div>
         </div>
     </header>
@@ -34,9 +41,76 @@
     <main class="container">
         <h2>Destaques para você</h2>
         
-        <!-- O JavaScript vai injetar os 'card-produto.html' AQUI dentro -->
+        <!-- O JavaScript vai injetar os cards AQUI dentro -->
         <div class="product-grid" id="productGrid"></div>
     </main>
+
+    <!-- MODAL DE LOGIN / LOGON -->
+    <div class="modal-overlay hidden" id="authModal">
+        <div class="modal-box">
+            <button type="button" class="modal-close" id="closeAuthModalBtn">&times;</button>
+
+            <div class="modal-tabs">
+                <button type="button" class="tab-btn active" id="tabLoginBtn">Login</button>
+                <button type="button" class="tab-btn" id="tabLogonBtn">Logon (Cadastrar)</button>
+            </div>
+
+            <!-- Formulário de Login -->
+            <form id="loginForm" class="auth-form">
+                <h3>Entrar na conta</h3>
+                <label for="loginEmail">E-mail</label>
+                <input type="email" id="loginEmail" required placeholder="seu@email.com">
+
+                <label for="loginPassword">Senha</label>
+                <input type="password" id="loginPassword" required placeholder="Sua senha">
+
+                <button type="submit" class="btn-submit">Entrar</button>
+            </form>
+
+            <!-- Formulário de Logon -->
+            <form id="logonForm" class="auth-form hidden">
+                <h3>Criar conta</h3>
+                <label for="logonUsername">Nome de usuário</label>
+                <input type="text" id="logonUsername" required placeholder="Seu nome">
+
+                <label for="logonEmail">E-mail</label>
+                <input type="email" id="logonEmail" required placeholder="seu@email.com">
+
+                <label for="logonPassword">Senha</label>
+                <input type="password" id="logonPassword" required placeholder="Crie uma senha">
+
+                <button type="submit" class="btn-submit">Cadastrar</button>
+            </form>
+
+            <p class="form-feedback" id="authFeedback"></p>
+        </div>
+    </div>
+
+    <!-- MODAL DE CADASTRO DE PRODUTO -->
+    <div class="modal-overlay hidden" id="produtoModal">
+        <div class="modal-box">
+            <button type="button" class="modal-close" id="closeProdutoModalBtn">&times;</button>
+            <h3>Cadastrar Novo Produto</h3>
+
+            <form id="produtoForm" class="auth-form">
+                <label for="prodNome">Nome do produto</label>
+                <input type="text" id="prodNome" maxlength="100" required placeholder="Ex.: Teclado Mecânico Rosa">
+
+                <label for="prodPreco">Preço (R$)</label>
+                <input type="number" id="prodPreco" step="0.01" min="0.01" required placeholder="Ex.: 199.90">
+
+                <label for="prodAvaliacao">Avaliação (1 a 5)</label>
+                <input type="number" id="prodAvaliacao" min="1" max="5" step="1" required value="5">
+
+                <label for="prodCategoria">Categoria</label>
+                <input type="text" id="prodCategoria" maxlength="50" required placeholder="Ex.: Periféricos">
+
+                <button type="submit" class="btn-submit">Salvar Produto</button>
+            </form>
+
+            <p class="form-feedback" id="produtoFeedback"></p>
+        </div>
+    </div>
 
     <!-- RODAPÉ -->
     <footer>

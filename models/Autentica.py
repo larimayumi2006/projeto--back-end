@@ -15,7 +15,7 @@ class Autentica:
         try:
             cursor = conexao.cursor(dictionary=True)
             cursor.execute(
-                "SELECT ID_users, nome, email , senha_hash FROM users WHERE email = %s LIMIT 1",
+                "SELECT ID_user, nome, email , senha FROM users WHERE email = %s LIMIT 1",
                 (email.strip(),),
             )
             return cursor.fetchone()
@@ -38,7 +38,7 @@ class Autentica:
             senha_hash = generate_password_hash(senha)
             cursor = conexao.cursor()
             cursor.execute(
-                "INSERT INTO users (nome, senha_hash , email) VALUES (%s, %s, %s)",
+                "INSERT INTO users (nome, senha, email) VALUES (%s, %s, %s)",
                 (nome.strip(), senha_hash, email.strip()),
             )
             conexao.commit()

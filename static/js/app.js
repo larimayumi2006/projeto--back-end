@@ -1,4 +1,9 @@
+// teste
+
 const API_URL = ''; // Deixar a URL vazia faz o JavaScript usar o mesmo endereço da página
+const TOKEN_KEY = 'pinkmercado_token';
+const USER_KEY = 'pinkmercado_user';
+
 let carrinho = [];
 let tdsprod = [];
 
@@ -16,7 +21,75 @@ const IMAGENS_PRODUTOS = {
     11: 'https://img.ep-cdn.com/i/500/500/xw/xwrjgqmetzubodcfphik/kingston-1tb-m-2-nvme-snv2s-1000g-ssd-nv2-series-ssd-hard-disk-cene.jpg'
 };
 
+function getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+}
+
+function salvarSessao(token, email) {
+    localStorage.setItem(TOKEN_KEY, token);
+    if (email) {
+        localStorage.setItem(USER_KEY, email);
+    }
+    atualizarInterfaceAuth();
+}
+
+function limparSessao() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    atualizarInterfaceAuth();
+}
+
+function atualizarInterfaceAuth() {
+    const autenticado = Boolean(getToken());
+    const emailUsuario = localStorage.getItem(USER_KEY) || '';
+
+    const openAuthModalBtn = document.getElementById('openAuthModalBtn');
+    const userBadge = document.getElementById('userBadge');
+    const openProdutoModalBtn = document.getElementById('openProdutoModalBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    if (openAuthModalBtn) {
+        openAuthModalBtn.classList.toggle('hidden', autenticado);
+    }
+    if (userBadge) {
+        userBadge.textContent = autenticado ? `Olá, ${emailUsuario || 'usuário'}` : '';
+        userBadge.classList.toggle('hidden', !autenticado);
+    }
+    if (openProdutoModalBtn) {
+        openProdutoModalBtn.classList.toggle('hidden', !autenticado);
+    }
+    if (logoutBtn) {
+        logoutBtn.classList.toggle('hidden', !autenticado);
+    }
+}
+
+function abrirModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) modal.classList.remove('hidden');
+}
+
+function fecharModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) modal.classList.add('hidden');
+}
+
+function alternarAbaAuth(modo) {
+    const tabLoginBtn = document.getElementById('tabLoginBtn');
+    const tabLogonBtn = document.getElementById('tabLogonBtn');
+    const loginForm = document.getElementById('loginForm');
+    const logonForm = document.getElementById('logonForm');
+    const authFeedback = document.getElementById('authFeedback');
+
+    const isLogin = modo === 'login';
+    tabLoginBtn?.classList.toggle('active', isLogin);
+    tabLogonBtn?.classList.toggle('active', !isLogin);
+    loginForm?.classList.toggle('hidden', !isLogin);
+    logonForm?.classList.toggle('hidden', isLogin);
+    if (authFeedback) authFeedback.textContent = '';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    atualizarInterfaceAuth();
     carregarProdutos();
 
     const searchForm = document.getElementById('searchForm');
@@ -39,6 +112,181 @@ document.addEventListener('DOMContentLoaded', () => {
             await carregarProdutos(termoBruto);
         });
     }
+
+    // Controles do modal de Login / Logon
+    document.getElementById('openAuthModalBtn')?.addEventListener('click', () => {
+        alternarAbaAuth('login');
+        abrirModal('authModal');
+    });
+    document.getElementById('closeAuthModalBtn')?.addEventListener('click', () => {
+        fecharModal('authModal');
+    });
+    document.getElementById('tabLoginBtn')?.addEventListener('click', () => {
+        alternarAbaAuth('login');
+    });
+    document.getElementById('tabLogonBtn')?.addEventListener('click', () => {
+        alternarAbaAuth('logon');
+    });
+
+    // Submit Login
+    document.getElementById('loginForm')?.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        const feedback = document.getElementById('authFeedback');
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        try {
+            const response = await fetch(`${API_URL}/autenticacao/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (response.status === 429) {
+                if (feedback) feedback.textContent = 'Muitas tentativas. Aguarde um minuto e tente novamente.';
+                return;
+            }
+
+            if (!response.ok || !data.token) {
+                if (feedback) feedback.textContent = data.msg || 'Credenciais inválidas.';
+                return;
+            }
+
+            salvarSessao(data.token, email);
+            evento.target.reset();
+            fecharModal('authModal');
+        } catch (erro) {
+            console.error('Erro no login:', erro);
+            if (feedback) feedback.textContent = 'Erro de conexão ao tentar entrar.';
+        }
+    });
+
+    // Submit Logon
+    document.getElementById('logonForm')?.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        const feedback = document.getElementById('authFeedback');
+        const username = document.getElementById('logonUsername').value.trim();
+        const email = document.getElementById('logonEmail').value.trim();
+        const password = document.getElementById('logonPassword').value;
+
+        try {
+            const response = await fetch(`${API_URL}/autenticacao/logon`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, email, password })
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (response.status === 429) {
+                if (feedback) feedback.textContent = 'Muitas tentativas. Aguarde um minuto e tente novamente.';
+                return;
+            }
+
+            if (!response.ok) {
+                if (feedback) feedback.textContent = data.msg || 'Não foi possível cadastrar.';
+                return;
+            }
+
+            evento.target.reset();
+            alternarAbaAuth('login');
+            document.getElementById('loginEmail').value = email;
+            if (feedback) feedback.textContent = 'Conta criada! Agora faça login.';
+        } catch (erro) {
+            console.error('Erro no logon:', erro);
+            if (feedback) feedback.textContent = 'Erro de conexão ao cadastrar.';
+        }
+    });
+
+    // Logout
+    document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+        const token = getToken();
+        try {
+            if (token) {
+                const response = await fetch(`${API_URL}/autenticacao/logout`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                if (response.status === 429) {
+                    alert('Muitas requisições. Aguarde um instante para sair.');
+                    return;
+                }
+            }
+        } catch (erro) {
+            console.error('Erro no logout:', erro);
+        } finally {
+            limparSessao();
+        }
+    });
+
+    // Modal e formulário de cadastro de produto
+    document.getElementById('openProdutoModalBtn')?.addEventListener('click', () => {
+        const feedback = document.getElementById('produtoFeedback');
+        if (feedback) feedback.textContent = '';
+        abrirModal('produtoModal');
+    });
+    document.getElementById('closeProdutoModalBtn')?.addEventListener('click', () => {
+        fecharModal('produtoModal');
+    });
+
+    document.getElementById('produtoForm')?.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        const feedback = document.getElementById('produtoFeedback');
+        const token = getToken();
+
+        if (!token) {
+            if (feedback) feedback.textContent = 'Você precisa estar logado para cadastrar produtos.';
+            return;
+        }
+
+        const payload = {
+            nome: document.getElementById('prodNome').value.trim(),
+            preco: parseFloat(document.getElementById('prodPreco').value),
+            avaliacao: parseInt(document.getElementById('prodAvaliacao').value, 10),
+            categoria: document.getElementById('prodCategoria').value.trim()
+        };
+
+        try {
+            const response = await fetch(`${API_URL}/produtos_novos`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (response.status === 429) {
+                if (feedback) feedback.textContent = 'Limite de cadastros atingido. Aguarde um minuto.';
+                return;
+            }
+
+            if (response.status === 401) {
+                limparSessao();
+                if (feedback) feedback.textContent = 'Sessão expirada ou inválida. Faça login novamente.';
+                return;
+            }
+
+            if (!response.ok) {
+                if (feedback) feedback.textContent = data.erro || data.error || 'Erro ao cadastrar produto.';
+                return;
+            }
+
+            evento.target.reset();
+            document.getElementById('prodAvaliacao').value = '5';
+            fecharModal('produtoModal');
+            await carregarProdutos();
+        } catch (erro) {
+            console.error('Erro ao cadastrar produto:', erro);
+            if (feedback) feedback.textContent = 'Erro de conexão ao salvar produto.';
+        }
+    });
 });
 
 // Busca os produtos na API

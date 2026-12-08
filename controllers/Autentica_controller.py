@@ -36,15 +36,15 @@ def login():
     email = (dados.get("email") or "").strip().lower() #####
 
     if not email or not senha:
-            return {"msg": "Informe email e password"}, 400
+            return {"msg": "Informe email e senha"}, 400
     
     usuario = autenticacao.Autenticar_usuario(email)
-    if not usuario or not autenticacao.senha_valida(usuario["senha_hash"], senha):
+    if not usuario or not autenticacao.senha_valida(usuario["senha"], senha):
         return {"msg": "Credenciais inválidas"}, 401 # 401 fala que o usuário não está autorizado a acessar o recurso
 
-    token = create_access_token( #assina com a secret key e cria o token JWT (manda dps no header da requisição)
-        identity=str(usuario["id"]),
-        additional_claims={"email": usuario["email"], "username": usuario["nome"]}, #adiciona informações extras no token
+    token = create_access_token(
+        identity=str(usuario["ID_user"]),
+        additional_claims={"email": usuario["email"], "username": usuario["nome"]},
     )
     return {"token": token}, 200
 
