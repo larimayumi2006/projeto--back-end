@@ -8,7 +8,7 @@ bpAutenticacao = Blueprint("bpAutenticacao", __name__, url_prefix="/autenticacao
 autenticacao = Autentica()
 
 
-@bpAutenticacao.route("/register", methods=["POST"])
+@bpAutenticacao.route("/registro", methods=["POST"])
 def logon():
     dados = request.get_json(silent=True) or {}
     username = (dados.get("username") or "").strip()
