@@ -1,4 +1,8 @@
+# importações de bibliotecas externas
 from flask import Blueprint , request
+
+# importações dentro do projeto
+from extensao import limiter
 from controllers.produto_controllers import extrair_produto
 from models.Users import Users
 
@@ -7,7 +11,9 @@ from models.Users import Users
 bpUsers = Blueprint('bpUsers' , __name__)
 produtos_model = Users()
 
+
 @bpUsers.route('/users', methods=['GET'])
+@limiter.limit("15 per minute")
 def listar_users():
     pagina = int(request.args.get('pagina', 1))
     limite = int(request.args.get('limite', 2))

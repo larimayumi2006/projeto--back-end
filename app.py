@@ -1,15 +1,21 @@
+#importações de bibliotecas externas
 from flask import Flask , render_template
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
+from flask import jsonify  
+import logging  
 
+#importações dentro do projeto
 from controllers.produto_controllers import bpProduto
 from controllers.Users_controllers import bpUsers
 from controllers.Autentica_controller import bpAutenticacao
+from extensao import limiter
 
-import logging  
-from flask import jsonify  
+
+# tem que instalar a biblioteca flask_jwt_extended , flask_cors , flask_pydantic , Flask-Limiter
 
 app = Flask(__name__)
+limiter.init_app(app)
 CORS(app)
 
 app.config['JWT_SECRET_KEY'] = 'Chave super secreta'

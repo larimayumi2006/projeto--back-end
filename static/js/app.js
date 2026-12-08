@@ -35,20 +35,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Pesquisa/filtro de produtos (mantido como estava)
-            const termo = termoBruto.toLocaleLowerCase('pt-BR');
-            const prodFil = tdsprod.filter(prod =>
-                String(prod.nome || '').toLocaleLowerCase('pt-BR').includes(termo)
-            );
-            renderizarProdutos(prodFil);
+            // Pesquisa de produtos via back-end (/produtos?busca=...)
+            await carregarProdutos(termoBruto);
         });
     }
 });
 
 // Busca os produtos na API
-async function carregarProdutos() {
+async function carregarProdutos(busca = '') {
     try {
-        const response = await fetch('/produtos');
+        const params = new URLSearchParams();
+        if (busca) {
+            params.set('busca', busca);
+        }
+
+        const url = params.toString() ? `/produtos?${params.toString()}` : '/produtos';
+        const response = await fetch(url);
+
+        if (response.status === 429) {
+            const grid = document.getElementById('productGrid');
+            if (grid) {
+                grid.textContent = 'Muitas requisições. Aguarde um instante para pesquisar novamente.';
+            }
+            return;
+        }
 
         if (!response.ok) {
             throw new Error('Erro ao buscar produtos');
@@ -132,9 +142,18 @@ async function buscarERenderizarUsuarios(usernameBusca) {
             fetch('/static/cards.html')
         ]);
 
+        if (responseUsers.status === 429) {
+            const grid = document.getElementById('productGrid');
+            if (grid) {
+                grid.textContent = 'Muitas requisições. Aguarde um instante para pesquisar novamente.';
+            }
+            return;
+        }
+        
         if (!responseUsers.ok) {
             throw new Error('Erro ao buscar usuários');
         }
+
         if (!responseUserCard.ok || !responseProdCard.ok) {
             throw new Error('Não foi possível carregar os templates');
         }

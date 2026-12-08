@@ -1,14 +1,18 @@
+# importações de bibliotecas externas
 from flask import Flask, request , Blueprint
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, get_jwt
-# tem que instalar a biblioteca flask_jwt_extended para funcionar: pip install Flask_JWT_extended
 
+# importações dentro do projeto
+from extensao import limiter
 from models.Autentica import Autentica
+
 
 bpAutenticacao = Blueprint("bpAutenticacao", __name__, url_prefix="/autenticacao")
 autenticacao = Autentica()
 
 
 @bpAutenticacao.route("/logon", methods=["POST"])
+@limiter.limit("5 per minute")
 def logon():
     dados = request.get_json(silent=True) or {}
     username = (dados.get("username") or "").strip()
@@ -25,6 +29,7 @@ def logon():
 
 
 @bpAutenticacao.route("/login", methods=["POST"])
+@limiter.limit("5 per minute")
 def login():
     dados = request.get_json(silent=True) or {}
     senha = dados.get("password") or ""
@@ -55,6 +60,7 @@ def protegido():
 
 @bpAutenticacao.route("/logout", methods=["POST"])
 @jwt_required()
+@limiter.limit("5 per minute")
 def logout():
     # LEMBRAR de remover o token 
     return {"msg": "Logout realizado"}, 200
