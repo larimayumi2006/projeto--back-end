@@ -8,7 +8,7 @@ bpAutenticacao = Blueprint("bpAutenticacao", __name__, url_prefix="/autenticacao
 autenticacao = Autentica()
 
 
-@bpAutenticacao.route("/registro", methods=["POST"])
+@bpAutenticacao.route("/logon", methods=["POST"])
 def logon():
     dados = request.get_json(silent=True) or {}
     username = (dados.get("username") or "").strip()
@@ -44,7 +44,7 @@ def login():
     return {"token": token}, 200
 
 
-@bpAutenticacao.route("/protected", methods=["GET"])
+@bpAutenticacao.route("/protegido", methods=["GET"]) #rota teste
 @jwt_required()
 def protegido():
     user_id = get_jwt_identity() # obtém o ID do usuário autenticado

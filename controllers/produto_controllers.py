@@ -36,7 +36,7 @@ def listar_produtos():
 
     return extrair_produto(resultado)
 
-@bpProduto.route('/produtos', methods=['POST'])
+@bpProduto.route('/produtos_novos', methods=['POST'])
 @jwt_required()  
 @validate()     
 def cadastrar_produto(body: ProdutoCreate):
